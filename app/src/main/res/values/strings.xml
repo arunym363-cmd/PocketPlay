@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">PocketPlay</string>
+    <string name="setting_up_environment">Setting up app environment...</string>
+    <string name="setup_failed">Setup could not complete. Please restart the app.</string>
+    <string name="refresh_library">Refresh games</string>
+    <string name="no_games_found">No games found in your Download folder yet.\nAdd a game folder and tap refresh.</string>
+    <string name="toggle_controls">Toggle on-screen controls</string>
+</resources>
