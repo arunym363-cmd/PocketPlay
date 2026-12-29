@@ -47,7 +47,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startSilentSetup() {
-        if (extractor.isSetupComplete()) {
+        if (!extractor.hasBundledRuntime() || extractor.isSetupComplete()) {
             showLibraryUi()
             checkPermissionAndScan()
             return
