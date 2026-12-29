@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000">
+
+    <!-- Auto-scaled 800x600 display surface with default Direct Touch -->
+    <com.pocketplay.arcade.input.GameSurfaceView
+        android:id="@+id/gameSurface"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Optional Virtual Joystick & Action Buttons Overlay (hidden by default) -->
+    <com.pocketplay.arcade.input.VirtualControlsOverlay
+        android:id="@+id/virtualControls"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:visibility="gone" />
+
+    <!-- Small toggleable corner icon -->
+    <ImageButton
+        android:id="@+id/btnToggleControls"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="top|end"
+        android:layout_margin="10dp"
+        android:alpha="0.45"
+        android:background="@drawable/bg_corner_toggle"
+        android:contentDescription="@string/toggle_controls"
+        android:padding="8dp"
+        android:src="@drawable/ic_gamepad_toggle" />
+
+</FrameLayout>
