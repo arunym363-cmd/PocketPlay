@@ -66,23 +66,36 @@ class RuntimeExtractor(private val context: Context) {
 
                         while (entry != null) {
                             val target = File(runtimeDir, entry.name)
-                            if (!target.canonicalPath.startsWith(canonicalRoot)) {
+                            val targetCanonical = target.canonicalPath
+                            if (targetCanonical != canonicalRoot && !targetCanonical.startsWith("$canonicalRoot${File.separator}")) {
                                 throw SecurityException("Blocked unsafe archive entry: ${entry.name}")
                             }
 
                             when {
+                                targetCanonical == canonicalRoot -> Unit
                                 entry.isDirectory -> {
                                     target.mkdirs()
                                 }
                                 entry.isSymbolicLink -> {
                                     target.parentFile?.mkdirs()
                                     runCatching {
-                                        if (target.exists()) target.delete()
+                                        target.delete()
                                         Os.symlink(entry.linkName, target.absolutePath)
                                     }
                                 }
-                                else -> {
+                                entry.isLink -> {
                                     target.parentFile?.mkdirs()
+                                    runCatching {
+                                        target.delete()
+                                        val linkTarget = File(runtimeDir, entry.linkName)
+                                        if (linkTarget.exists()) {
+                                            Os.link(linkTarget.absolutePath, target.absolutePath)
+                                        }
+                                    }
+                                }
+                                entry.isFile -> {
+                                    target.parentFile?.mkdirs()
+                                    if (target.exists()) target.delete()
                                     FileOutputStream(target).use { out ->
                                         var bytesRead: Int
                                         while (tarIn.read(buffer).also { bytesRead = it } != -1) {
