@@ -58,14 +58,18 @@ class MainActivity : AppCompatActivity() {
 
         lifecycleScope.launch {
             val result = extractor.extractIfNeeded { pct ->
-                binding.setupProgress.progress = pct
-                binding.setupPercent.text = "$pct%"
+                runOnUiThread {
+                    binding.setupProgress.progress = pct
+                    binding.setupPercent.text = "$pct%"
+                }
             }
             if (result.isSuccess) {
                 showLibraryUi()
                 checkPermissionAndScan()
             } else {
-                binding.setupStatus.text = getString(com.pocketplay.arcade.R.string.setup_failed)
+                val err = result.exceptionOrNull()
+                val detail = err?.let { "\n(${it.javaClass.simpleName}: ${it.message})" } ?: ""
+                binding.setupStatus.text = getString(com.pocketplay.arcade.R.string.setup_failed) + detail
             }
         }
     }
