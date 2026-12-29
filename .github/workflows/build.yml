@@ -28,23 +28,32 @@ jobs:
       - name: Bundle Runtime Archive
         run: |
           mkdir -p app/src/main/assets
+          sudo apt-get update && sudo apt-get install -y zstd xz-utils
           curl -fL -o /tmp/upstream.apk "https://github.com/brunodev85/winlator/releases/download/v11.3.0/Winlator_11.3.apk"
-          ARCHIVE_ENTRY=$(unzip -Z1 /tmp/upstream.apk | grep -E 'assets/.*imagefs\.(txz|tar\.xz|tzst|tar\.zst)$' | head -n 1 || true)
-          if [ -z "$ARCHIVE_ENTRY" ]; then
-            echo "Assets inside upstream APK:"
-            unzip -Z1 /tmp/upstream.apk | grep '^assets/' | head -n 40
-            exit 1
-          fi
-          echo "Found runtime archive: $ARCHIVE_ENTRY"
-          case "$ARCHIVE_ENTRY" in
-            *.txz|*.tar.xz)
-              unzip -p /tmp/upstream.apk "$ARCHIVE_ENTRY" > app/src/main/assets/runtime_bundle.tar.xz
-              ;;
-            *.tzst|*.tar.zst)
-              sudo apt-get update && sudo apt-get install -y zstd xz-utils
-              unzip -p /tmp/upstream.apk "$ARCHIVE_ENTRY" | zstd -d | xz -T0 -c > app/src/main/assets/runtime_bundle.tar.xz
-              ;;
-          esac
+          python3 - << 'EOF'
+          import zipfile, subprocess, sys
+          with zipfile.ZipFile('/tmp/upstream.apk') as z:
+              archives = [(i.file_size, i.filename) for i in z.infolist()
+                          if i.filename.startswith('assets/') and i.filename.endswith(('.txz', '.tar.xz', '.tzst', '.tar.zst'))]
+              archives.sort(reverse=True)
+              if not archives:
+                  print("No runtime archive found in assets/")
+                  sys.exit(1)
+              size, name = archives[0]
+              print(f"Selected runtime archive: {name} ({size} bytes)")
+              data = z.read(name)
+              if name.endswith(('.txz', '.tar.xz')):
+                  with open('app/src/main/assets/runtime_bundle.tar.xz', 'wb') as f:
+                      f.write(data)
+              else:
+                  p1 = subprocess.Popen(['zstd', '-d', '-c'], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+                  p2 = subprocess.Popen(['xz', '-T0', '-c'], stdin=p1.stdout, stdout=open('app/src/main/assets/runtime_bundle.tar.xz', 'wb'))
+                  p1.stdin.write(data)
+                  p1.stdin.close()
+                  p1.stdout.close()
+                  if p2.wait() != 0 or p1.wait() != 0:
+                      sys.exit(1)
+          EOF
           ls -lh app/src/main/assets/runtime_bundle.tar.xz
 
       - name: Build Debug APK
