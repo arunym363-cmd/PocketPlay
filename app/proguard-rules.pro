@@ -1,0 +1,3 @@
+-keep class com.pocketplay.arcade.** { *; }
+-dontwarn org.apache.commons.compress.**
+-dontwarn org.tukaani.xz.**
