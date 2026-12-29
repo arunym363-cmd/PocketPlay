@@ -29,15 +29,22 @@ jobs:
         run: |
           mkdir -p app/src/main/assets
           curl -fL -o /tmp/upstream.apk "https://github.com/brunodev85/winlator/releases/download/v11.3.0/Winlator_11.3.apk"
-          if unzip -l /tmp/upstream.apk | grep -q "assets/imagefs.txz"; then
-            unzip -p /tmp/upstream.apk "assets/imagefs.txz" > app/src/main/assets/runtime_bundle.tar.xz
-          elif unzip -l /tmp/upstream.apk | grep -q "assets/imagefs.tzst"; then
-            sudo apt-get update && sudo apt-get install -y zstd xz-utils
-            unzip -p /tmp/upstream.apk "assets/imagefs.tzst" | zstd -d | xz -T0 -c > app/src/main/assets/runtime_bundle.tar.xz
-          else
-            echo "Runtime archive not found in upstream release"
+          ARCHIVE_ENTRY=$(unzip -Z1 /tmp/upstream.apk | grep -E 'assets/.*imagefs\.(txz|tar\.xz|tzst|tar\.zst)$' | head -n 1 || true)
+          if [ -z "$ARCHIVE_ENTRY" ]; then
+            echo "Assets inside upstream APK:"
+            unzip -Z1 /tmp/upstream.apk | grep '^assets/' | head -n 40
             exit 1
           fi
+          echo "Found runtime archive: $ARCHIVE_ENTRY"
+          case "$ARCHIVE_ENTRY" in
+            *.txz|*.tar.xz)
+              unzip -p /tmp/upstream.apk "$ARCHIVE_ENTRY" > app/src/main/assets/runtime_bundle.tar.xz
+              ;;
+            *.tzst|*.tar.zst)
+              sudo apt-get update && sudo apt-get install -y zstd xz-utils
+              unzip -p /tmp/upstream.apk "$ARCHIVE_ENTRY" | zstd -d | xz -T0 -c > app/src/main/assets/runtime_bundle.tar.xz
+              ;;
+          esac
           ls -lh app/src/main/assets/runtime_bundle.tar.xz
 
       - name: Build Debug APK
