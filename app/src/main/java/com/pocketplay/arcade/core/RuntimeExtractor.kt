@@ -27,14 +27,21 @@ class RuntimeExtractor(private val context: Context) {
     val runtimeDir: File
         get() = File(context.filesDir, RUNTIME_DIR_NAME)
 
+    fun hasBundledRuntime(): Boolean {
+        return runCatching {
+            context.assets.list("")?.contains(ASSET_ARCHIVE) == true
+        }.getOrDefault(false)
+    }
+
     fun isSetupComplete(): Boolean {
+        if (!hasBundledRuntime()) return true
         val marker = File(runtimeDir, MARKER_FILE_NAME)
         return marker.exists() && runtimeDir.exists()
     }
 
     suspend fun extractIfNeeded(onProgress: (percent: Int) -> Unit): Result<Unit> =
         withContext(Dispatchers.IO) {
-            if (isSetupComplete()) {
+            if (!hasBundledRuntime() || isSetupComplete()) {
                 withContext(Dispatchers.Main) { onProgress(100) }
                 return@withContext Result.success(Unit)
             }
